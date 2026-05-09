@@ -1,0 +1,364 @@
+/*
+====================================================
+ Empirical Analysis of Sorting Algorithms
+ Course: Analysis of Algorithms
+====================================================
+*/
+
+#include <iostream>
+#include <vector>
+#include <chrono>
+
+using namespace std;
+using namespace chrono;
+
+// Global counters
+int comparisons = 0;
+int swapsCount = 0;
+
+// Reset counters before every run
+void resetCounters() {
+    comparisons = 0;
+    swapsCount = 0;
+}
+
+/*====================================================
+                SELECTION SORT
+====================================================*/
+
+void selectionSort(vector<int>& arr) {
+
+    int n = arr.size();
+
+    for (int i = 0; i < n - 1; i++) {
+
+        int minIndex = i;
+
+        // Find smallest element
+        for (int j = i + 1; j < n; j++) {
+
+            comparisons++;
+
+            if (arr[j] < arr[minIndex]) {
+                minIndex = j;
+            }
+        }
+
+        // Swap smallest with current position
+        if (minIndex != i) {
+            swap(arr[i], arr[minIndex]);
+            swapsCount++;
+        }
+    }
+}
+
+/*====================================================
+                  BUBBLE SORT
+====================================================*/
+
+void bubbleSort(vector<int>& arr) {
+
+    int n = arr.size();
+
+    for (int i = 0; i < n - 1; i++) {
+
+        bool swapped = false;
+
+        for (int j = 0; j < n - i - 1; j++) {
+
+            comparisons++;
+
+            if (arr[j] > arr[j + 1]) {
+
+                swap(arr[j], arr[j + 1]);
+
+                swapsCount++;
+                swapped = true;
+            }
+        }
+
+        // Stop if already sorted
+        if (swapped == false) {
+            break;
+        }
+    }
+}
+
+/*====================================================
+                   QUICK SORT
+====================================================*/
+
+// Partition function
+int partition(vector<int>& arr, int low, int high) {
+
+    int pivot = arr[high];
+
+    int i = low - 1;
+
+    for (int j = low; j < high; j++) {
+
+        comparisons++;
+
+        if (arr[j] < pivot) {
+
+            i++;
+
+            swap(arr[i], arr[j]);
+            swapsCount++;
+        }
+    }
+
+    swap(arr[i + 1], arr[high]);
+    swapsCount++;
+
+    return i + 1;
+}
+
+// Quick Sort function
+void quickSort(vector<int>& arr, int low, int high) {
+
+    if (low < high) {
+
+        int pivotIndex = partition(arr, low, high);
+
+        quickSort(arr, low, pivotIndex - 1);
+
+        quickSort(arr, pivotIndex + 1, high);
+    }
+}
+
+/*====================================================
+                   MERGE SORT
+====================================================*/
+
+// Merge function
+void merge(vector<int>& arr, int left, int mid, int right) {
+
+    vector<int> leftArray;
+    vector<int> rightArray;
+
+    // Copy left side
+    for (int i = left; i <= mid; i++) {
+        leftArray.push_back(arr[i]);
+    }
+
+    // Copy right side
+    for (int i = mid + 1; i <= right; i++) {
+        rightArray.push_back(arr[i]);
+    }
+
+    int i = 0;
+    int j = 0;
+    int k = left;
+
+    // Merge both arrays
+    while (i < leftArray.size() && j < rightArray.size()) {
+
+        comparisons++;
+
+        if (leftArray[i] < rightArray[j]) {
+
+            arr[k] = leftArray[i];
+            i++;
+        }
+        else {
+
+            arr[k] = rightArray[j];
+            j++;
+            swapsCount++;
+        }
+
+        k++;
+    }
+
+    // Remaining elements
+    while (i < leftArray.size()) {
+
+        arr[k] = leftArray[i];
+        i++;
+        k++;
+    }
+
+    while (j < rightArray.size()) {
+
+        arr[k] = rightArray[j];
+        j++;
+        k++;
+    }
+}
+
+// Merge Sort function
+void mergeSort(vector<int>& arr, int left, int right) {
+
+    if (left < right) {
+
+        int mid = (left + right) / 2;
+
+        mergeSort(arr, left, mid);
+
+        mergeSort(arr, mid + 1, right);
+
+        merge(arr, left, mid, right);
+    }
+}
+
+/*====================================================
+           FUNCTIONS TO CREATE ARRAYS
+====================================================*/
+
+// Sorted array
+vector<int> makeSortedArray(int n) {
+
+    vector<int> arr;
+
+    for (int i = 1; i <= n; i++) {
+        arr.push_back(i);
+    }
+
+    return arr;
+}
+
+// Reverse sorted array
+vector<int> makeReverseArray(int n) {
+
+    vector<int> arr;
+
+    for (int i = n; i >= 1; i--) {
+        arr.push_back(i);
+    }
+
+    return arr;
+}
+
+/*====================================================
+              BENCHMARK FUNCTION
+====================================================*/
+
+void testAlgorithm(string name, vector<int> arr) {
+
+    resetCounters();
+
+    auto start = high_resolution_clock::now();
+
+    // Run selected algorithm
+    if (name == "Selection Sort") {
+        selectionSort(arr);
+    }
+    else if (name == "Bubble Sort") {
+        bubbleSort(arr);
+    }
+    else if (name == "Quick Sort") {
+        quickSort(arr, 0, arr.size() - 1);
+    }
+    else if (name == "Merge Sort") {
+        mergeSort(arr, 0, arr.size() - 1);
+    }
+
+    auto end = high_resolution_clock::now();
+
+    // Time calculation
+    double timeTaken =
+        duration_cast<microseconds>(end - start).count();
+
+    // Display results
+    cout << name << endl;
+    cout << "Array Size: " << arr.size() << endl;
+
+    cout << "Time Taken: "
+         << timeTaken << " microseconds" << endl;
+
+    cout << "Comparisons: "
+         << comparisons << endl;
+
+    cout << "Swaps: "
+         << swapsCount << endl;
+
+    // Space complexity
+    if (name == "Merge Sort") {
+        cout << "Auxiliary Space: O(n)" << endl;
+    }
+    else if (name == "Quick Sort") {
+        cout << "Auxiliary Space: O(log n)" << endl;
+    }
+    else {
+        cout << "Auxiliary Space: O(1)" << endl;
+    }
+
+    cout << "-----------------------------------" << endl;
+}
+
+/*====================================================
+                     MAIN FUNCTION
+====================================================*/
+
+int main() {
+
+    cout << "======================================" << endl;
+    cout << " Sorting Algorithms Analysis Program " << endl;
+    cout << "======================================" << endl;
+
+    // Create arrays
+    vector<int> sorted5 = makeSortedArray(5);
+    vector<int> reverse5 = makeReverseArray(5);
+
+    vector<int> sorted100 = makeSortedArray(100);
+    vector<int> reverse100 = makeReverseArray(100);
+
+    // ===============================
+    // Selection Sort
+    // ===============================
+
+    cout << "\nSELECTION SORT\n" << endl;
+
+    testAlgorithm("Selection Sort", sorted5);
+
+    testAlgorithm("Selection Sort", reverse5);
+
+    testAlgorithm("Selection Sort", sorted100);
+
+    testAlgorithm("Selection Sort", reverse100);
+
+    // ===============================
+    // Bubble Sort
+    // ===============================
+
+    cout << "\nBUBBLE SORT\n" << endl;
+
+    testAlgorithm("Bubble Sort", sorted5);
+
+    testAlgorithm("Bubble Sort", reverse5);
+
+    testAlgorithm("Bubble Sort", sorted100);
+
+    testAlgorithm("Bubble Sort", reverse100);
+
+    // ===============================
+    // Quick Sort
+    // ===============================
+
+    cout << "\nQUICK SORT\n" << endl;
+
+    testAlgorithm("Quick Sort", sorted5);
+
+    testAlgorithm("Quick Sort", reverse5);
+
+    testAlgorithm("Quick Sort", sorted100);
+
+    testAlgorithm("Quick Sort", reverse100);
+
+    // ===============================
+    // Merge Sort
+    // ===============================
+
+    cout << "\nMERGE SORT\n" << endl;
+
+    testAlgorithm("Merge Sort", sorted5);
+
+    testAlgorithm("Merge Sort", reverse5);
+
+    testAlgorithm("Merge Sort", sorted100);
+
+    testAlgorithm("Merge Sort", reverse100);
+
+    return 0;
+}
